@@ -363,30 +363,7 @@
             var baseMsg =
               "完成：建立 " + result.created + "/" + result.total + " 張投影片。";
             var warnings = result.warnings || [];
-            // minter drawing runs as a SECOND server call: the first
-            // execution must end so Apps Script flushes the new pages to
-            // the saved document (REST minters can't see unsaved pages).
-            if (result.minterJobs && result.minterJobs.length) {
-              showStatus(
-                baseMsg +
-                  "\n繪製 " + result.minterJobs.length + " 個 minter 元件中…",
-                "info",
-              );
-              google.script.run
-                .withSuccessHandler(function (second) {
-                  finishConversion(btn, baseMsg, warnings.concat(second.warnings || []));
-                })
-                .withFailureHandler(function (err) {
-                  finishConversion(
-                    btn,
-                    baseMsg,
-                    warnings.concat(["minter 第二階段失敗：" + err.message]),
-                  );
-                })
-                .runGslideMinterJobs(JSON.stringify(result.minterJobs));
-            } else {
-              finishConversion(btn, baseMsg, warnings);
-            }
+            finishConversion(btn, baseMsg, warnings);
           })
           .withFailureHandler(function (err) {
             btn.classList.remove("loading");

@@ -23,12 +23,12 @@ function convertGslideJsonToSlides(payload) {
 	var insertIndex = getInsertIndex(presentation); // from md2slides/slideCreator.js
 	var created = 0;
 
-	// Pass 1 — create slides and fill placeholders (buffered SlidesApp writes).
-	// Minters are deferred: several of them draw via the advanced Slides REST
-	// service (batchUpdate), which reads the SAVED document and cannot see
-	// pages SlidesApp has buffered but not yet flushed ("The page ... could
-	// not be found"). See the Apps Script gotcha in CLAUDE.md.
-	var minterJobs = []; // {spec, pageObjectId, label}
+	// Create every slide from its predefined layout and fill placeholders. This
+	// importer targets the 11 official Google Slides layouts only; styled
+	// "minter" components are intentionally not supported here (they were
+	// removed for relying on cross-execution flush timing that proved
+	// unreliable). If a stray data-minter section slips through the parser it is
+	// rendered as its plain base layout.
 	for (var i = 0; i < data.slides.length; i++) {
 		var spec = data.slides[i];
 		var label = "Slide " + (i + 1) + " (" + spec.layout + ")";
@@ -38,14 +38,6 @@ function convertGslideJsonToSlides(payload) {
 			for (var w = 0; w < res.warnings.length; w++) {
 				warnings.push(label + ": " + res.warnings[w]);
 			}
-			if (spec.minter && spec.minter.key) {
-				minterJobs.push({
-					spec: spec,
-					pageObjectId: res.pageObjectId,
-					slideIndex: insertIndex + created - 1,
-					label: label,
-				});
-			}
 		} catch (e) {
 			warnings.push(label + ": FAILED — " + e.message);
 		}
@@ -54,68 +46,16 @@ function convertGslideJsonToSlides(payload) {
 		}
 	}
 
-	// Minter jobs are NOT run here: SlidesApp's buffered writes only hit the
-	// saved document when this execution ENDS (saveAndClose() mid-execution
-	// does not make the new pages visible — verified empirically; see the
-	// Apps Script gotcha in CLAUDE.md). The dialog issues a SECOND
-	// google.script.run call (runGslideMinterJobs) right after this one
-	// returns; by then Google has flushed and every minter can find its page.
 	debugLog(
 		"html2slides",
 		"convertGslideJsonToSlides",
-		"created " + created + "/" + data.slides.length + " slides, " +
-			minterJobs.length + " minter jobs deferred",
+		"created " + created + "/" + data.slides.length + " slides",
 	);
 	return {
 		created: created,
 		total: data.slides.length,
 		warnings: warnings,
-		minterJobs: minterJobs,
 	};
-}
-
-/**
- * Second-stage entry point called by the dialog AFTER the slide-creation
- * execution has ended (and its buffered writes were flushed): draws minter
- * content onto the now-saved pages.
- * @param {string|Object} jobsPayload - array of {spec, pageObjectId, slideIndex, label}
- * @return {{warnings: string[]}}
- */
-function runGslideMinterJobs(jobsPayload) {
-	var jobs = typeof jobsPayload === "string" ? JSON.parse(jobsPayload) : jobsPayload;
-	var warnings = [];
-	if (!jobs || !jobs.length) return { warnings: warnings };
-
-	var presentation = SlidesApp.getActivePresentation();
-	var slides = presentation.getSlides();
-
-	for (var j = 0; j < jobs.length; j++) {
-		var job = jobs[j];
-		var targetId = job.pageObjectId;
-		var found = null;
-		try {
-			found = presentation.getSlideById(targetId);
-		} catch (e) {
-			found = null;
-		}
-		if (!found && slides[job.slideIndex]) {
-			// provisional id didn't survive the flush — fall back to position
-			// (only meaningful when the position actually holds a DIFFERENT id)
-			var freshId = slides[job.slideIndex].getObjectId();
-			if (freshId !== targetId) {
-				warnings.push(
-					job.label + ": id " + targetId + " not found after save; using slide at index " +
-						job.slideIndex + " (" + freshId + ").",
-				);
-				targetId = freshId;
-			}
-		}
-		var minterWarnings = gslideRunMinterOnPage(targetId, job.spec);
-		for (var mw = 0; mw < minterWarnings.length; mw++) {
-			warnings.push(job.label + ": " + minterWarnings[mw]);
-		}
-	}
-	return { warnings: warnings };
 }
 
 /** Creates one slide from a spec and fills its slots. Returns {warnings}. */
@@ -151,7 +91,6 @@ function gslideBuildOneSlide(presentation, index, spec) {
 			warnings.push("failed to set speaker notes: " + e.message);
 		}
 	}
-	// minter execution is deferred to pass 2 (see convertGslideJsonToSlides)
 	return { warnings: warnings, pageObjectId: slide.getObjectId() };
 }
 
