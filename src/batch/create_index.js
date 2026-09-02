@@ -213,7 +213,7 @@ function createIndexItemUltra(
 			textRange: { type: "ALL" },
 			style: {
 				fontSize: { magnitude: config.fontSize, unit: "PT" },
-				fontFamily: main_font_family || "Arial",
+				fontFamily: getFontFamily(),
 				foregroundColor: { opaqueColor: { rgbColor: cache.colors.main } },
 				link: { pageObjectId: item.slideId }, // Add link in text style
 			},

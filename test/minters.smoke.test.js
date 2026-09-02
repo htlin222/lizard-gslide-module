@@ -47,6 +47,7 @@ function load(rel) {
 		main_font_family: "Source Sans Pro",
 		label_font_size: 14,
 		// shared helpers used by some template builders
+		getFontFamily: () => "Source Sans Pro",
 		hexToRgbColor_: () => ({ red: 0, green: 0, blue: 0 }),
 		getStyleDefinitions: () => ({}),
 		getConfigValues: () => ({}),
@@ -169,6 +170,7 @@ function loadAll(files) {
 		sub2_color: "#E7F9F5",
 		main_font_family: "Source Sans Pro",
 		label_font_size: 14,
+		getFontFamily: () => "Source Sans Pro",
 		hexToRgbColor_: () => ({ red: 0, green: 0, blue: 0 }),
 		getStyleDefinitions: () => ({}),
 		getConfigValues: () => ({}),

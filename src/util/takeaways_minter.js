@@ -258,9 +258,7 @@ function suggestTakeawaysCols_(n) {
  * @return {number} the Y (PT) just below the heading
  */
 function buildHeadingRequests_(requests, pageId, heading, tpl, box) {
-	const font =
-		(typeof main_font_family !== "undefined" && main_font_family) ||
-		"Source Sans Pro";
+	const font = getFontFamily();
 	const headingH = 40;
 	const shapeId = "takeawayhead" + Utilities.getUuid().replace(/-/g, "");
 
@@ -326,9 +324,7 @@ function buildHeadingRequests_(requests, pageId, heading, tpl, box) {
  * @param {Object} tpl - resolved template
  */
 function buildNumberedCardRequests_(requests, pageId, pos, number, point, tpl) {
-	const font =
-		(typeof main_font_family !== "undefined" && main_font_family) ||
-		"Source Sans Pro";
+	const font = getFontFamily();
 	const uid = Utilities.getUuid().replace(/-/g, "");
 	const cardId = "takeawaycard" + uid;
 	const badgeId = "takeawaybadge" + uid;
@@ -518,9 +514,7 @@ function buildNumberedCardRequests_(requests, pageId, pos, number, point, tpl) {
  * @param {Object} tpl - resolved template
  */
 function buildChecklistRowRequests_(requests, pageId, pos, point, tpl) {
-	const font =
-		(typeof main_font_family !== "undefined" && main_font_family) ||
-		"Source Sans Pro";
+	const font = getFontFamily();
 	const uid = Utilities.getUuid().replace(/-/g, "");
 	const checkId = "takeawaycheck" + uid;
 	const textId = "takeawayrow" + uid;

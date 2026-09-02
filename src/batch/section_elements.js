@@ -144,7 +144,7 @@ function addUnifiedSectionBox(
 				},
 				style: {
 					fontSize: { magnitude: style.fontSize, unit: "PT" },
-					fontFamily: main_font_family,
+					fontFamily: getFontFamily(),
 					foregroundColor: { opaqueColor: { rgbColor: style.color } },
 					bold: style.bold,
 				},
@@ -201,7 +201,7 @@ function addSectionLabel(slideId, sectionNumber, requests, cache) {
 				textRange: { type: "ALL" },
 				style: {
 					fontSize: { magnitude: label_font_size, unit: "PT" },
-					fontFamily: main_font_family,
+					fontFamily: getFontFamily(),
 					foregroundColor: { opaqueColor: { rgbColor: cache.colors.white } },
 					bold: true,
 				},
@@ -265,7 +265,7 @@ function addOutlineToSecondSlide(slides, sectionsCache, requests, cache) {
 						textRange: { type: "ALL" },
 						style: {
 							fontSize: { magnitude: 28, unit: "PT" },
-							fontFamily: main_font_family,
+							fontFamily: getFontFamily(),
 							foregroundColor: { opaqueColor: { rgbColor: cache.colors.main } },
 							bold: false,
 						},

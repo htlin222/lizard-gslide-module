@@ -5,7 +5,9 @@ var text_color = "#333333";
 var accent_color = "#f29424";
 var sub1_color = "#E7EAE7";
 var sub2_color = "#E7F9F5";
-var main_font_family = "Source Sans Pro";
+// Single source of truth for the fallback font. Change it here only.
+var DEFAULT_FONT_FAMILY = "Source Sans Pro";
+var main_font_family = DEFAULT_FONT_FAMILY;
 var water_mark_text = "ⓒ Hsieh-Ting Lin";
 var label_font_size = 14;
 var progressBarHeight = 2.5;
@@ -19,6 +21,20 @@ const CONFIG_KEYS = {
 	FONT_SIZE: "label_font_size",
 	PROGRESS_BAR_HEIGHT: "progress_bar_height",
 };
+
+/**
+ * The font every minter (and any other builder) should use. Reads the current
+ * user configuration and falls back to DEFAULT_FONT_FAMILY, so the font is set
+ * in exactly one place.
+ *
+ * @return {string} font family name
+ */
+function getFontFamily() {
+	return (
+		(typeof main_font_family !== "undefined" && main_font_family) ||
+		DEFAULT_FONT_FAMILY
+	);
+}
 
 /**
  * Runs automatically when the document is opened.
@@ -175,7 +191,10 @@ function createCustomMenu() {
 			.addSeparator()
 			// Markdown export
 			.addItem("📤 匯出成 Markdown⭐", "showExportMarkdownDialog")
-			.addItem("📤 匯出 Markdown (含圖片)", "showExportMarkdownWithImagesDialog")
+			.addItem(
+				"📤 匯出 Markdown (含圖片)",
+				"showExportMarkdownWithImagesDialog",
+			)
 			.addSeparator()
 			// Speaker notes (AI)
 			.addItem("🎤 AI 演講者備註", "showSpeakerNoteSidebar")
@@ -243,7 +262,11 @@ function runLzApplyAll() {
 	var ui = SlidesApp.getUi();
 	try {
 		var n = lzApplyAll();
-		ui.alert("🦎 LZ 套用完成", "已重新套用樣式的元素：" + n + " 個。", ui.ButtonSet.OK);
+		ui.alert(
+			"🦎 LZ 套用完成",
+			"已重新套用樣式的元素：" + n + " 個。",
+			ui.ButtonSet.OK,
+		);
 	} catch (e) {
 		ui.alert("LZ 套用失敗", String(e), ui.ButtonSet.OK);
 	}
@@ -309,8 +332,13 @@ function getConfigValues() {
 	);
 	const savedFontSize = userProperties.getProperty(CONFIG_KEYS.FONT_SIZE);
 
-	// Get available fonts
-	const availableFonts = getAvailableFonts();
+	// Fonts for the dropdown: what this deck already uses first, then the
+	// curated shortlist (one deck scan, reused for both lists).
+	const usedFonts = getPresentationFonts_();
+	// The saved font must be in the list, or the <select> silently falls back
+	// to its first option and the next save would overwrite the setting.
+	const currentFont = savedFontFamily || main_font_family;
+	const availableFonts = mergeFontLists_(usedFonts.concat([currentFont]));
 
 	// Get saved progress bar height
 	const savedProgressBarHeight = userProperties.getProperty(
@@ -329,47 +357,134 @@ function getConfigValues() {
 		fontSize: savedFontSize || label_font_size,
 		progressBarHeight: savedProgressBarHeight || progressBarHeight,
 		availableFonts: availableFonts,
+		usedFonts: usedFonts,
 	};
 }
 
+// Curated shortlist shown when the deck itself yields little or nothing.
+// DEFAULT_FONT_FAMILY is always merged in, so it never needs listing twice.
+const COMMON_FONTS_ = [
+	"Arial",
+	"Calibri",
+	"Cambria",
+	"Comic Sans MS",
+	"Courier New",
+	"Georgia",
+	"Impact",
+	"Lato",
+	"Montserrat",
+	"Noto Sans TC",
+	"Noto Serif TC",
+	"Open Sans",
+	"Roboto",
+	"Source Sans Pro",
+	"Tahoma",
+	"Times New Roman",
+	"Trebuchet MS",
+	"Verdana",
+];
+
 /**
- * Gets the available fonts in Google Slides.
+ * Collects every font family the active presentation actually renders, by
+ * walking the deck with the advanced Slides service and reading the
+ * fontFamily of every text style found on slides, layouts and masters.
+ *
+ * Layouts/masters are included on purpose: a run that inherits the theme font
+ * carries no fontFamily of its own, so the theme font only shows up there.
+ *
+ * There is no Slides API that lists installable fonts (SlidesApp.getFonts()
+ * does not exist), so this is the only key-free source of a font list that is
+ * guaranteed to render for this user.
+ *
+ * @return {Array<string>} sorted, de-duplicated font family names
+ * @private
+ */
+function getPresentationFonts_() {
+	try {
+		const presentationId = SlidesApp.getActivePresentation().getId();
+		const deck = Slides.Presentations.get(presentationId);
+		const found = {};
+
+		function addStyle(style) {
+			if (!style) return;
+			if (style.fontFamily) found[style.fontFamily] = true;
+			if (style.weightedFontFamily && style.weightedFontFamily.fontFamily) {
+				found[style.weightedFontFamily.fontFamily] = true;
+			}
+		}
+
+		function scanText(text) {
+			if (!text || !text.textElements) return;
+			text.textElements.forEach(function (te) {
+				if (te.textRun) addStyle(te.textRun.style);
+				if (te.autoText) addStyle(te.autoText.style);
+				if (te.paragraphMarker && te.paragraphMarker.bullet) {
+					addStyle(te.paragraphMarker.bullet.bulletStyle);
+				}
+			});
+		}
+
+		function scanElements(elements) {
+			(elements || []).forEach(function (el) {
+				if (el.shape) scanText(el.shape.text);
+				if (el.table) {
+					(el.table.tableRows || []).forEach(function (row) {
+						(row.tableCells || []).forEach(function (cell) {
+							scanText(cell.text);
+						});
+					});
+				}
+				if (el.elementGroup) scanElements(el.elementGroup.children);
+			});
+		}
+
+		["slides", "layouts", "masters"].forEach(function (key) {
+			(deck[key] || []).forEach(function (page) {
+				scanElements(page.pageElements);
+			});
+		});
+
+		return Object.keys(found).sort(function (a, b) {
+			return a.toLowerCase().localeCompare(b.toLowerCase());
+		});
+	} catch (e) {
+		console.log("Error collecting presentation fonts: " + e.message);
+		return [];
+	}
+}
+
+/**
+ * Fonts offered by the configuration sidebar: the ones this deck already uses,
+ * merged with the curated shortlist.
+ *
  * @return {Array} Array of font family names.
  */
 function getAvailableFonts() {
-	try {
-		// Get all available fonts from Google Slides
-		const availableFonts = SlidesApp.getFonts();
+	return mergeFontLists_(getPresentationFonts_());
+}
 
-		// Convert to an array of font family names
-		const fontFamilies = availableFonts.map((font) => font.getFontFamily());
-
-		// Sort alphabetically
-		fontFamilies.sort();
-
-		return fontFamilies;
-	} catch (e) {
-		// If there's an error, return a default list of common fonts
-		console.log("Error getting fonts: " + e.message);
-		return [
-			"Arial",
-			"Calibri",
-			"Cambria",
-			"Comic Sans MS",
-			"Courier New",
-			"Georgia",
-			"Impact",
-			"Lato",
-			"Montserrat",
-			"Open Sans",
-			"Roboto",
-			"Source Sans Pro",
-			"Tahoma",
-			"Times New Roman",
-			"Trebuchet MS",
-			"Verdana",
-		];
-	}
+/**
+ * Merges deck fonts with the curated shortlist (and the default font),
+ * without mutating the caller's array.
+ *
+ * @param {Array<string>} usedFonts - fonts already used by the deck
+ * @return {Array<string>} sorted, de-duplicated list
+ * @private
+ */
+function mergeFontLists_(usedFonts) {
+	const merged = [];
+	const seen = {};
+	(usedFonts || [])
+		.concat(COMMON_FONTS_, [DEFAULT_FONT_FAMILY])
+		.forEach(function (f) {
+			if (f && !seen[f]) {
+				seen[f] = true;
+				merged.push(f);
+			}
+		});
+	return merged.sort(function (a, b) {
+		return a.toLowerCase().localeCompare(b.toLowerCase());
+	});
 }
 
 /**
@@ -549,7 +664,10 @@ function showGridMinterDialog() {
 function showCalloutMinterDialog() {
 	try {
 		const dialog = createCalloutMinterDialog();
-		SlidesApp.getUi().showModalDialog(dialog, "📌 Callout 鑄造器 Callout Minter");
+		SlidesApp.getUi().showModalDialog(
+			dialog,
+			"📌 Callout 鑄造器 Callout Minter",
+		);
 	} catch (e) {
 		console.error("Error showing Callout Minter dialog: " + e.message);
 		SlidesApp.getUi().alert(
@@ -568,7 +686,9 @@ function showMinterDialog_(factory, title) {
 		SlidesApp.getUi().showModalDialog(factory(), title);
 	} catch (e) {
 		console.error("Error showing " + title + ": " + e.message);
-		SlidesApp.getUi().alert("Error: Could not open " + title + ": " + e.message);
+		SlidesApp.getUi().alert(
+			"Error: Could not open " + title + ": " + e.message,
+		);
 	}
 }
 
@@ -587,7 +707,10 @@ function showKpiMinterDialog() {
 
 /** Shows the Timeline / Roadmap Minter dialog. */
 function showTimelineMinterDialog() {
-	showMinterDialog_(createTimelineMinterDialog, "⏱ 時間軸鑄造器 Timeline Minter");
+	showMinterDialog_(
+		createTimelineMinterDialog,
+		"⏱ 時間軸鑄造器 Timeline Minter",
+	);
 }
 
 /** Shows the Comparison Minter dialog. */
@@ -602,17 +725,26 @@ function showStepsMinterDialog() {
 
 /** Shows the Image Gallery Minter dialog. */
 function showGalleryMinterDialog() {
-	showMinterDialog_(createGalleryMinterDialog, "🖼 圖片陣列鑄造器 Gallery Minter");
+	showMinterDialog_(
+		createGalleryMinterDialog,
+		"🖼 圖片陣列鑄造器 Gallery Minter",
+	);
 }
 
 /** Shows the Agenda / TOC Minter dialog. */
 function showAgendaMinterDialog() {
-	showMinterDialog_(createAgendaMinterDialog, "📋 議程/目錄鑄造器 Agenda Minter");
+	showMinterDialog_(
+		createAgendaMinterDialog,
+		"📋 議程/目錄鑄造器 Agenda Minter",
+	);
 }
 
 /** Shows the Takeaways Minter dialog. */
 function showTakeawaysMinterDialog() {
-	showMinterDialog_(createTakeawaysMinterDialog, "🎯 重點摘要鑄造器 Takeaways Minter");
+	showMinterDialog_(
+		createTakeawaysMinterDialog,
+		"🎯 重點摘要鑄造器 Takeaways Minter",
+	);
 }
 
 /** Shows the Icon Minter dialog. */
@@ -622,5 +754,8 @@ function showIconMinterDialog() {
 
 /** Shows the Bar Chart Minter dialog. */
 function showBarChartMinterDialog() {
-	showMinterDialog_(createBarChartMinterDialog, "📈 長條圖鑄造器 Bar Chart Minter");
+	showMinterDialog_(
+		createBarChartMinterDialog,
+		"📈 長條圖鑄造器 Bar Chart Minter",
+	);
 }

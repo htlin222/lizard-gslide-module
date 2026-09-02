@@ -78,9 +78,7 @@ function createMinterDialog_(path, preload) {
 function createAutoMinterDialog() {
 	return createMinterDialog_("src/components/auto-minter/index", {
 		theme: getThemeColors(),
-		font:
-			(typeof main_font_family !== "undefined" && main_font_family) ||
-			"Source Sans Pro",
+		font: getFontFamily(),
 		minters: getAutoMinterPublicList_(),
 	});
 }

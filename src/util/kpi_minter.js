@@ -221,9 +221,7 @@ function insertKpiIntoSlide(payload) {
 			if (templates[i].id === p.templateId) tpl = templates[i];
 		}
 
-		const font =
-			(typeof main_font_family !== "undefined" && main_font_family) ||
-			"Source Sans Pro";
+		const font = getFontFamily();
 
 		const presentation = SlidesApp.getActivePresentation();
 		const pageW = presentation.getPageWidth();

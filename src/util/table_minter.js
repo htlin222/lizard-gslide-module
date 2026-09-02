@@ -145,7 +145,7 @@ function insertTableIntoSlide(payload) {
 				box.setContentAlignment(SlidesApp.ContentAlignment.MIDDLE);
 				const tt = box.getText();
 				tt.getTextStyle()
-					.setFontFamily(main_font_family)
+					.setFontFamily(getFontFamily())
 					.setFontSize(titleFontSize)
 					.setBold(true)
 					.setForegroundColor("#000000");
@@ -235,7 +235,7 @@ function insertTableIntoSlide(payload) {
 								},
 							},
 							bold: isHeader,
-							fontFamily: main_font_family,
+							fontFamily: getFontFamily(),
 							fontSize: { magnitude: fontSize, unit: "PT" },
 						},
 						fields: "foregroundColor,bold,fontFamily,fontSize",

@@ -165,9 +165,7 @@ function insertStepsIntoSlide(payload) {
 			if (templates[i].id === p.templateId) tpl = templates[i];
 		}
 		const vertical = p.orientation === "vertical";
-		const font =
-			(typeof main_font_family !== "undefined" && main_font_family) ||
-			"Source Sans Pro";
+		const font = getFontFamily();
 
 		const presentation = SlidesApp.getActivePresentation();
 		// Resolve the target slide (payload.pageObjectId → selection → first).

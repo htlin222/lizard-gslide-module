@@ -188,9 +188,7 @@ function insertCalloutIntoSlide(payload) {
 		}
 		const header = (p.header != null ? p.header : tpl.headerLabel) || "";
 		const body = p.body || "";
-		const font =
-			(typeof main_font_family !== "undefined" && main_font_family) ||
-			"Source Sans Pro";
+		const font = getFontFamily();
 
 		const presentation = SlidesApp.getActivePresentation();
 		const selection = presentation.getSelection();

@@ -185,9 +185,7 @@ function insertTimelineIntoSlide(payload) {
 		const tpl = resolveTimelineTemplate_(p.templateId);
 		const orientation =
 			p.orientation === "vertical" ? "vertical" : "horizontal";
-		const font =
-			(typeof main_font_family !== "undefined" && main_font_family) ||
-			"Source Sans Pro";
+		const font = getFontFamily();
 
 		const presentation = SlidesApp.getActivePresentation();
 		const pageW = presentation.getPageWidth();

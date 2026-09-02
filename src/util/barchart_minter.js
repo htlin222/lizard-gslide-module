@@ -185,9 +185,7 @@ function insertBarChartIntoSlide(payload) {
 		const orientation =
 			p.orientation === "horizontal" ? "horizontal" : "vertical";
 		const showValues = p.showValues !== false;
-		const font =
-			(typeof main_font_family !== "undefined" && main_font_family) ||
-			"Source Sans Pro";
+		const font = getFontFamily();
 		const axisColor = "#999999";
 
 		const presentation = SlidesApp.getActivePresentation();

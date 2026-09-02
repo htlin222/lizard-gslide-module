@@ -247,9 +247,7 @@ function insertAgendaIntoSlide(payload) {
 		}
 
 		const tpl = resolveAgendaTemplate_(p.templateId);
-		const font =
-			(typeof main_font_family !== "undefined" && main_font_family) ||
-			"Source Sans Pro";
+		const font = getFontFamily();
 
 		const presentation = SlidesApp.getActivePresentation();
 
@@ -403,7 +401,9 @@ function buildAgendaListBox_(slide, x, y, w, h, items, tpl, font, startNumber) {
 	// color (Slides has no separate marker color, so the whole line shares it).
 	if (!isNumbered) {
 		try {
-			text.getListStyle().applyListPreset(SlidesApp.ListPreset.DISC_CIRCLE_SQUARE);
+			text
+				.getListStyle()
+				.applyListPreset(SlidesApp.ListPreset.DISC_CIRCLE_SQUARE);
 		} catch (e) {
 			// ignore — fall back to plain lines
 		}

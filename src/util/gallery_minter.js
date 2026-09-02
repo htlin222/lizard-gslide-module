@@ -31,8 +31,7 @@ function buildGalleryTemplates_() {
 	const main = (typeof main_color !== "undefined" && main_color) || "#3D6869";
 	const accent =
 		(typeof accent_color !== "undefined" && accent_color) || "#f29424";
-	const text =
-		(typeof text_color !== "undefined" && text_color) || "#333333";
+	const text = (typeof text_color !== "undefined" && text_color) || "#333333";
 	return [
 		{
 			id: "plain",
@@ -168,9 +167,7 @@ function insertGalleryIntoSlide(payload) {
 		}
 
 		const showCaptions = p.captions !== false; // default to showing captions
-		const font =
-			(typeof main_font_family !== "undefined" && main_font_family) ||
-			"Source Sans Pro";
+		const font = getFontFamily();
 
 		let cols = p.cols > 0 ? Math.floor(p.cols) : 0;
 		if (!cols) cols = suggestGalleryCols_(items.length);

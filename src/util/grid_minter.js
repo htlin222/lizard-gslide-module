@@ -412,7 +412,7 @@ function buildUnitCardRequests_(requests, pageId, pos, unit, style) {
 					color: isBody ? "#000000" : style.textColor,
 					bold: isTitle || isSub,
 					italic: false,
-					fontFamily: main_font_family,
+					fontFamily: getFontFamily(),
 					fontSize: fontSize,
 				},
 			),

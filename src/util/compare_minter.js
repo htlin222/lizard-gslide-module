@@ -244,9 +244,7 @@ function buildCompareColumnRequests_(requests, pageId, pos, column, style) {
 	const uid = Utilities.getUuid().replace(/-/g, "");
 	const headerId = "cmphead" + uid;
 	const bodyId = "cmpbody" + uid;
-	const font =
-		(typeof main_font_family !== "undefined" && main_font_family) ||
-		"Source Sans Pro";
+	const font = getFontFamily();
 
 	// --- Header bar -----------------------------------------------------------
 	requests.push({

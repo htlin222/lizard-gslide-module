@@ -43,7 +43,8 @@
       updateCSSVariables(updatedConfig);
     });
 
-    // Populate font family dropdown
+    // Populate font family dropdown, grouped: fonts this deck already uses
+    // first (guaranteed to render), then the curated shortlist.
     const fontFamilySelect = document.getElementById("font-family");
     const fonts = config.availableFonts || [
       "Arial",
@@ -51,16 +52,31 @@
       "Helvetica",
       "Times New Roman",
     ];
+    const usedFonts = config.usedFonts || [];
 
-    fonts.forEach(function (font) {
-      const option = document.createElement("option");
-      option.value = font;
-      option.text = font;
-      if (font === config.fontFamily) {
-        option.selected = true;
-      }
-      fontFamilySelect.appendChild(option);
-    });
+    function addFontOptions(label, list) {
+      if (!list.length) return;
+      const group = document.createElement("optgroup");
+      group.label = label;
+      list.forEach(function (font) {
+        const option = document.createElement("option");
+        option.value = font;
+        option.text = font;
+        if (font === config.fontFamily) {
+          option.selected = true;
+        }
+        group.appendChild(option);
+      });
+      fontFamilySelect.appendChild(group);
+    }
+
+    addFontOptions("本簡報已用", usedFonts);
+    addFontOptions(
+      usedFonts.length ? "常用字型" : "可用字型",
+      fonts.filter(function (font) {
+        return usedFonts.indexOf(font) === -1;
+      }),
+    );
 
     // Set progress bar height
     document.getElementById("progress-bar-height").value =

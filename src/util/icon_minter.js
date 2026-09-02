@@ -31,13 +31,13 @@ function insertIconIntoSlide(payload) {
 		if (!isFinite(size) || size <= 0) size = 48;
 		const color =
 			(p.color && /^#?[0-9a-fA-F]{6}$/.test(String(p.color))
-				? (String(p.color).charAt(0) === "#" ? p.color : "#" + p.color)
+				? String(p.color).charAt(0) === "#"
+					? p.color
+					: "#" + p.color
 				: null) ||
 			(typeof main_color !== "undefined" && main_color) ||
 			"#3D6869";
-		const font =
-			(typeof main_font_family !== "undefined" && main_font_family) ||
-			"Source Sans Pro";
+		const font = getFontFamily();
 
 		const presentation = SlidesApp.getActivePresentation();
 		const selection = presentation.getSelection();
