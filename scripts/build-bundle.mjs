@@ -24,6 +24,7 @@ import {
 } from "node:fs";
 import { join, relative, extname } from "node:path";
 import { execSync } from "node:child_process";
+import { createHash } from "node:crypto";
 
 const ROOT = process.cwd();
 const SRC = join(ROOT, "src");
@@ -83,12 +84,15 @@ files.push({
 	source: readFileSync(join(ROOT, "appsscript.json"), "utf8"),
 });
 
-// 4) Emit dist/.
+// 4) Emit dist/. version.json carries a SHA-256 of bundle.json's exact bytes
+// so self_update.js can detect tampering/corruption between the two fetches.
 mkdirSync(DIST, { recursive: true });
-writeFileSync(join(DIST, "bundle.json"), JSON.stringify({ version, files }));
+const bundleText = JSON.stringify({ version, files });
+const checksum = createHash("sha256").update(bundleText).digest("hex");
+writeFileSync(join(DIST, "bundle.json"), bundleText);
 writeFileSync(
 	join(DIST, "version.json"),
-	JSON.stringify({ version }, null, 2) + "\n",
+	JSON.stringify({ version, checksum }, null, 2) + "\n",
 );
 
 const js = files.filter((f) => f.type === "SERVER_JS").length;
