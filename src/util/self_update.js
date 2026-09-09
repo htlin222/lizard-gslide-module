@@ -45,11 +45,13 @@ function checkForUpdate() {
 				error: "version.json HTTP " + res.getResponseCode(),
 			};
 		}
-		var latest = JSON.parse(res.getContentText()).version;
+		var info = JSON.parse(res.getContentText());
+		var latest = info.version;
 		return {
 			ok: true,
 			installed: installed,
 			latest: latest,
+			latestChecksum: info.checksum,
 			updateAvailable: !!latest && latest !== installed,
 		};
 	} catch (e) {
@@ -143,7 +145,23 @@ function fetchLatestScript() {
 			ui.alert("下載失敗：bundle.json HTTP " + res.getResponseCode());
 			return;
 		}
-		bundle = JSON.parse(res.getContentText());
+		var bundleText = res.getContentText();
+		if (chk.latestChecksum) {
+			var digest = Utilities.computeDigest(
+				Utilities.DigestAlgorithm.SHA_256,
+				bundleText,
+			);
+			var actual = digest
+				.map(function (b) {
+					return ((b < 0 ? b + 256 : b).toString(16)).padStart(2, "0");
+				})
+				.join("");
+			if (actual !== chk.latestChecksum) {
+				ui.alert("Bundle 完整性驗證失敗（checksum 不符），已中止更新。");
+				return;
+			}
+		}
+		bundle = JSON.parse(bundleText);
 	} catch (e) {
 		ui.alert("下載或解析 bundle 失敗：" + e.message);
 		return;
