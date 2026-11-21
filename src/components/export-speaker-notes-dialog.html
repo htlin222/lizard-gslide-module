@@ -1,0 +1,227 @@
+<!doctype html>
+<html>
+  <head>
+    <base target="_top" />
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        font-family: "Google Sans", Arial, sans-serif;
+        margin: 0;
+        padding: 16px;
+        background: #f8f9fa;
+      }
+      .container {
+        display: flex;
+        flex-direction: column;
+        height: calc(100vh - 32px);
+      }
+      .header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 12px;
+      }
+      .header h3 {
+        margin: 0;
+        color: #3d6869;
+        font-size: 14px;
+      }
+      .button-group {
+        display: flex;
+        gap: 8px;
+      }
+      button {
+        padding: 8px 16px;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 13px;
+        font-weight: 500;
+        transition: background-color 0.2s;
+      }
+      .btn-primary {
+        background-color: #3d6869;
+        color: white;
+      }
+      .btn-primary:hover {
+        background-color: #2d5252;
+      }
+      .btn-secondary {
+        background-color: #e8eaed;
+        color: #3c4043;
+      }
+      .btn-secondary:hover {
+        background-color: #dadce0;
+      }
+      .content-area {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+      }
+      textarea {
+        flex: 1;
+        width: 100%;
+        padding: 12px;
+        border: 1px solid #dadce0;
+        border-radius: 8px;
+        font-family: "Roboto Mono", monospace;
+        font-size: 12px;
+        line-height: 1.5;
+        resize: none;
+        background: white;
+      }
+      textarea:focus {
+        outline: none;
+        border-color: #3d6869;
+        box-shadow: 0 0 0 2px rgba(61, 104, 105, 0.2);
+      }
+      .stats {
+        display: flex;
+        gap: 16px;
+        margin-top: 12px;
+        padding: 8px 12px;
+        background: white;
+        border-radius: 4px;
+        font-size: 12px;
+        color: #5f6368;
+      }
+      .stat-item {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+      }
+      .stat-value {
+        font-weight: 500;
+        color: #3d6869;
+      }
+      .toast {
+        position: fixed;
+        bottom: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        padding: 12px 24px;
+        background: #323232;
+        color: white;
+        border-radius: 4px;
+        font-size: 13px;
+        opacity: 0;
+        transition: opacity 0.3s;
+        z-index: 1000;
+      }
+      .toast.show {
+        opacity: 1;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="header">
+        <h3>📋 Speaker Notes JSON</h3>
+        <div class="button-group">
+          <button class="btn-secondary" onclick="downloadJson()">
+            ⬇️ 下載 JSON
+          </button>
+          <button class="btn-primary" onclick="copyToClipboard()">
+            📋 複製
+          </button>
+        </div>
+      </div>
+
+      <div class="content-area">
+        <textarea id="jsonContent" readonly><?= jsonContent ?></textarea>
+      </div>
+
+      <div class="stats">
+        <div class="stat-item">
+          <span>總投影片數:</span>
+          <span class="stat-value" id="slideCount">-</span>
+        </div>
+        <div class="stat-item">
+          <span>有備註的投影片:</span>
+          <span class="stat-value" id="notesCount">-</span>
+        </div>
+        <div class="stat-item">
+          <span>總字數:</span>
+          <span class="stat-value" id="charCount">-</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+      // Parse JSON and calculate stats
+      const jsonContent = document.getElementById("jsonContent").value;
+      let parsedJson;
+
+      try {
+        parsedJson = JSON.parse(jsonContent);
+
+        // Handle both simple and metadata formats
+        let notes = parsedJson;
+        if (parsedJson.notes) {
+          // Metadata format
+          notes = {};
+          Object.keys(parsedJson.notes).forEach((key) => {
+            notes[key] = parsedJson.notes[key].notes || "";
+          });
+          document.getElementById("slideCount").textContent =
+            parsedJson.totalSlides || Object.keys(notes).length;
+        } else {
+          // Simple format
+          document.getElementById("slideCount").textContent =
+            Object.keys(notes).length;
+        }
+
+        // Count slides with notes
+        const slidesWithNotes = Object.values(notes).filter(
+          (n) => n && n.trim(),
+        ).length;
+        document.getElementById("notesCount").textContent = slidesWithNotes;
+
+        // Count total characters
+        const totalChars = Object.values(notes).reduce(
+          (sum, n) => sum + (n ? n.length : 0),
+          0,
+        );
+        document.getElementById("charCount").textContent =
+          totalChars.toLocaleString();
+      } catch (e) {
+        console.error("Failed to parse JSON:", e);
+      }
+
+      function copyToClipboard() {
+        const textarea = document.getElementById("jsonContent");
+        textarea.select();
+        document.execCommand("copy");
+        showToast("已複製到剪貼簿!");
+      }
+
+      function downloadJson() {
+        const content = document.getElementById("jsonContent").value;
+        const blob = new Blob([content], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "speaker-notes.json";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast("已開始下載!");
+      }
+
+      function showToast(message) {
+        const toast = document.getElementById("toast");
+        toast.textContent = message;
+        toast.classList.add("show");
+        setTimeout(() => {
+          toast.classList.remove("show");
+        }, 2000);
+      }
+    </script>
+  </body>
+</html>
